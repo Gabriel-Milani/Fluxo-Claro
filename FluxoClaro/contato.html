@@ -1,0 +1,144 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09263c" />
+    <meta
+      name="description"
+      content="FluxoClaro: acompanhamento de água e energia para pequenas organizações."
+    />
+    <title>Contato | FluxoClaro</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <header class="dark">
+      <div class="wrap">
+        <nav class="nav">
+          <a class="brand" href="index.html">fluxo<span>claro.</span></a
+          ><button class="menu" aria-label="Abrir menu" aria-expanded="false">
+            ☰ Menu
+          </button>
+          <div class="links">
+            <a class="" href="index.html">Início</a
+            ><a class="" href="solucao.html">Solução</a
+            ><a class="" href="como-funciona.html">Como funciona</a
+            ><a class="" href="segmentos.html">Para quem</a
+            ><a class="" href="demonstracao.html">Demonstração</a
+            ><a class="" href="planos.html">Planos</a
+            ><a class="" href="canvas.html">Canvas</a
+            ><a class="mobile-auth-link" href="entrar.html">Entrar</a
+            ><a class="mobile-auth-link" href="cadastro.html">Criar conta</a>
+          </div>
+          <div class="nav-access">
+            <a class="nav-signin" href="entrar.html">Entrar</a
+            ><a class="btn navbtn" href="cadastro.html">Criar conta ↗</a>
+          </div>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="dark pagehead">
+        <div class="wrap">
+          <div class="eyebrow">Fale com o projeto</div>
+          <h1>Vamos entender sua organização.</h1>
+          <p class="lead">
+            Envie seu interesse na proposta ou compartilhe um desafio
+            relacionado ao consumo de água e energia.
+          </p>
+        </div>
+      </section>
+      <section class="section soft">
+        <div class="wrap split" style="align-items: start">
+          <div>
+            <div class="kicker">Participação</div>
+            <h2>Sua opinião pode ajudar a validar a solução.</h2>
+            <p class="lead">
+              Este formulário funciona localmente: ele prepara uma mensagem e
+              tenta copiá-la. Nenhuma informação é enviada a um servidor.
+            </p>
+            <div class="card">
+              <h3>O que gostaríamos de conhecer?</h3>
+              <ul class="feature-list">
+                <li>Tipo de organização</li>
+                <li>Como o consumo é acompanhado hoje</li>
+                <li>Dificuldades em identificar variações</li>
+                <li>Interesse em uma ferramenta simplificada</li>
+              </ul>
+            </div>
+          </div>
+          <form class="formbox" id="interest">
+            <div class="field">
+              <label for="nome">Seu nome</label
+              ><input
+                required
+                id="nome"
+                name="nome"
+                placeholder="Nome completo"
+              />
+            </div>
+            <div class="field">
+              <label for="organizacao">Organização</label
+              ><input
+                required
+                id="organizacao"
+                name="organizacao"
+                placeholder="Nome da organização"
+              />
+            </div>
+            <div class="field">
+              <label for="email">E-mail</label
+              ><input
+                required
+                type="email"
+                id="email"
+                name="email"
+                placeholder="voce@empresa.com.br"
+              />
+            </div>
+            <div class="field">
+              <label for="tipo">Segmento</label
+              ><select id="tipo" name="tipo">
+                <option>Pequeno comércio</option>
+                <option>Escritório</option>
+                <option>Escola</option>
+                <option>Condomínio</option>
+                <option>Outro</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="mensagem">Mensagem (opcional)</label
+              ><textarea
+                id="mensagem"
+                name="mensagem"
+                placeholder="Conte um pouco do seu interesse..."
+              ></textarea>
+            </div>
+            <button class="btn" type="submit">Preparar mensagem →</button>
+            <p
+              class="result"
+              id="result"
+              role="status"
+              style="margin-top: 20px"
+            ></p>
+          </form>
+        </div>
+      </section>
+    </main>
+    <footer class="footer">
+      <div class="wrap footgrid">
+        <div>
+          <a class="brand" href="index.html">fluxo<span>claro.</span></a>
+          <p class="fine">Conceito acadêmico de empreendedorismo · 2026</p>
+        </div>
+        <div class="footlinks">
+          <a href="solucao.html">Solução</a
+          ><a href="demonstracao.html">Demonstração</a
+          ><a href="planos.html">Planos</a><a href="contato.html">Contato</a
+          ><a href="entrar.html">Área do cliente</a>
+        </div>
+      </div>
+    </footer>
+    <script src="script.js"></script>
+  </body>
+</html>

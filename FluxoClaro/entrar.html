@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Entre na sua conta | FluxoClaro</title>
+    <meta name="theme-color" content="#09263c" />
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body>
+    <div class="auth-wrap">
+      <div class="auth-intro">
+        <div>
+          <a class="brand" href="index.html">fluxo<span>claro.</span></a>
+          <p><a class="back" href="index.html">← Voltar ao site</a></p>
+        </div>
+        <div class="intro-text">
+          <div class="badge">Sua operação, mais eficiente</div>
+          <h1>
+            Enxergue o consumo.<br />Entenda as variações.<br /><span
+              style="color: #83e5c6"
+              >Tome decisões.</span
+            >
+          </h1>
+          <p>
+            Organize suas unidades, registre dados de água e energia e acompanhe
+            tudo de forma clara.
+          </p>
+          <ul class="auth-points">
+            <li>Indicadores por período</li>
+            <li>Alertas de variações de consumo</li>
+            <li>Dados separados por organização</li>
+          </ul>
+        </div>
+        <small class="muted">Plataforma piloto • Sem cobrança automática</small>
+      </div>
+      <main class="auth-side">
+        <div class="auth-card">
+          <p class="muted" style="margin-top: 0">Acesso ao FluxoClaro</p>
+          <h2>Entre na sua conta</h2>
+          <p class="muted">Acesse seu painel de gestão de consumo.</p>
+          <form id="auth-form" data-mode="entrar">
+            <div class="field">
+              <label for="email">E-mail</label
+              ><input
+                id="email"
+                type="email"
+                name="email"
+                autocomplete="email"
+                required
+                placeholder="voce@empresa.com.br"
+              />
+            </div>
+            <div class="field">
+              <label for="password">Senha</label
+              ><input
+                id="password"
+                type="password"
+                name="password"
+                minlength="8"
+                autocomplete="current-password"
+                required
+                placeholder="Mínimo de 8 caracteres"
+              />
+            </div>
+            <div
+              id="auth-message"
+              class="msg"
+              role="status"
+              aria-live="polite"
+            ></div>
+            <button class="primary" id="auth-submit" type="submit">
+              Entrar no painel
+            </button>
+          </form>
+          <p class="switch">
+            Ainda não tem conta? <a href="cadastro.html">Criar conta</a>
+          </p>
+          <p class="small-note">
+            <a
+              href="recuperar-senha.html"
+              style="color: #057f82; font-weight: 800"
+              >Esqueceu sua senha?</a
+            >
+          </p>
+        </div>
+      </main>
+    </div>
+    <script type="module" src="auth.js"></script>
+  </body>
+</html>

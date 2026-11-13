@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Definir nova senha | FluxoClaro</title>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body class="standalone">
+    <header class="topbar-auth">
+      <a class="brand" href="index.html">fluxo<span>claro.</span></a
+      ><a class="back" href="entrar.html">← Voltar ao login</a>
+    </header>
+    <main class="auth-side">
+      <div class="auth-card">
+        <p class="muted">Segurança da conta</p>
+        <h2>Definir nova senha</h2>
+        <p class="muted">Escolha uma senha com pelo menos oito caracteres.</p>
+        <form id="new-password-form">
+          <div class="field">
+            <label for="password">Nova senha</label
+            ><input
+              id="password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            />
+          </div>
+          <div class="field">
+            <label for="confirm-password">Confirmar senha</label
+            ><input
+              id="confirm-password"
+              type="password"
+              autocomplete="new-password"
+              minlength="8"
+              required
+            />
+          </div>
+          <div id="recovery-message" class="msg" role="status"></div>
+          <button id="recovery-submit" type="submit" class="primary">
+            Salvar nova senha
+          </button>
+        </form>
+        <p class="small-note">
+          Esta página só é liberada com um link válido de recuperação enviado ao
+          seu e-mail.
+        </p>
+      </div>
+    </main>
+    <script type="module" src="recovery.js"></script>
+  </body>
+</html>

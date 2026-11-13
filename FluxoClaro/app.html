@@ -1,0 +1,415 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta name="theme-color" content="#09263c" />
+    <meta name="robots" content="noindex,nofollow" />
+    <title>Painel | FluxoClaro</title>
+    <link rel="stylesheet" href="app.css" />
+  </head>
+  <body>
+    <div id="loading" class="app-loading" aria-live="polite">
+      <div class="load-brand">fluxo<span>claro.</span></div>
+      <div class="spinner"></div>
+      <p>Preparando seu ambiente...</p>
+    </div>
+    <div id="app-shell" class="app-shell" hidden>
+      <aside class="sidebar" id="sidebar">
+        <div class="brand-block">
+          <a class="brand" href="index.html">fluxo<span>claro.</span></a
+          ><small>PLATAFORMA DE GESTÃO</small>
+        </div>
+        <div class="workspace">
+          <span class="workspace-kicker">ORGANIZAÇÃO ATIVA</span
+          ><select id="org-select" aria-label="Selecionar organização"></select
+          ><button class="workspace-create" id="new-org-link" type="button">
+            ＋ Adicionar organização
+          </button>
+        </div>
+        <nav class="side-nav" aria-label="Menu do sistema">
+          <span class="nav-label">GERENCIAMENTO</span>
+          <button type="button" class="nav-item active" data-view="overview">
+            <span class="nav-icon">▦</span> Visão geral
+          </button>
+          <button type="button" class="nav-item" data-view="readings">
+            <span class="nav-icon">▤</span> Lançamentos
+          </button>
+          <button type="button" class="nav-item" data-view="locations">
+            <span class="nav-icon">⌂</span> Unidades
+          </button>
+          <span class="nav-label nav-secondary">PREFERÊNCIAS</span>
+          <button type="button" class="nav-item" data-view="settings">
+            <span class="nav-icon">⚙</span> Configurações
+          </button>
+        </nav>
+        <div class="side-bottom">
+          <div class="pilot-pill">
+            <span class="dot"></span> AMBIENTE PILOTO
+          </div>
+          <div class="account">
+            <div class="avatar" id="user-avatar">U</div>
+            <div class="account-info">
+              <b id="user-name">Usuário</b><span id="user-email"></span>
+            </div>
+          </div>
+          <button class="signout" type="button" id="logout">
+            Sair da conta <span>↗</span>
+          </button>
+        </div>
+      </aside>
+      <div class="mobile-shade" id="mobile-shade" hidden></div>
+      <div class="app-main">
+        <header class="app-topbar">
+          <div class="top-left">
+            <button
+              type="button"
+              id="mobile-menu"
+              class="mobile-menu"
+              aria-label="Abrir menu"
+            >
+              ☰</button
+            ><span class="breadcrumb"
+              >FluxoClaro <span>/</span>
+              <b id="breadcrumb-current">Visão geral</b></span
+            >
+          </div>
+          <div class="top-right">
+            <span class="live-indicator">● Dados da sua organização</span
+            ><button type="button" id="top-new-reading" class="btn primary sm">
+              ＋ Novo lançamento
+            </button>
+          </div>
+        </header>
+        <main class="app-content">
+          <section id="view-overview" class="view">
+            <div class="page-title-row">
+              <div>
+                <span class="eyebrow">INTELIGÊNCIA DE CONSUMO</span>
+                <h1>Visão geral</h1>
+                <p class="page-subtitle">
+                  Acompanhe o consumo da sua operação e identifique mudanças
+                  relevantes.
+                </p>
+              </div>
+              <div class="filter-group">
+                <label for="overview-month">Período de referência</label
+                ><input type="month" id="overview-month" />
+              </div>
+            </div>
+            <div class="context-line">
+              <span class="context-dot"></span
+              ><strong id="org-title">Minha organização</strong
+              ><span class="context-sep">•</span
+              ><span id="location-count">0 unidades</span
+              ><span class="context-sep">•</span
+              ><span id="reading-count">0 lançamentos</span>
+            </div>
+            <div class="kpi-grid">
+              <article class="kpi">
+                <div class="kpi-heading">
+                  <span>Água consumida</span>
+                  <div class="kpi-icon blue">◈</div>
+                </div>
+                <div class="kpi-main">
+                  <strong id="water-value">—</strong><small>m³</small>
+                </div>
+                <div class="kpi-foot" id="water-delta">
+                  Sem comparação disponível
+                </div>
+              </article>
+              <article class="kpi">
+                <div class="kpi-heading">
+                  <span>Energia consumida</span>
+                  <div class="kpi-icon amber">ϟ</div>
+                </div>
+                <div class="kpi-main">
+                  <strong id="energy-value">—</strong><small>kWh</small>
+                </div>
+                <div class="kpi-foot" id="energy-delta">
+                  Sem comparação disponível
+                </div>
+              </article>
+              <article class="kpi">
+                <div class="kpi-heading">
+                  <span>Custo informado</span>
+                  <div class="kpi-icon green">R$</div>
+                </div>
+                <div class="kpi-main"><strong id="cost-value">—</strong></div>
+                <div class="kpi-foot" id="cost-description">
+                  Valores opcionais inseridos nos lançamentos
+                </div>
+              </article>
+              <article class="kpi">
+                <div class="kpi-heading">
+                  <span>Unidades monitoradas</span>
+                  <div class="kpi-icon purple">⌂</div>
+                </div>
+                <div class="kpi-main"><strong id="sites-value">0</strong></div>
+                <div class="kpi-foot" id="sites-description">
+                  Locais cadastrados nesta organização
+                </div>
+              </article>
+            </div>
+            <div class="analytics-grid">
+              <section class="panel chart-panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>Evolução do consumo</h2>
+                    <p>Histórico de até 8 meses, com base nos lançamentos</p>
+                  </div>
+                  <div
+                    class="segmented"
+                    role="group"
+                    aria-label="Tipo de consumo"
+                  >
+                    <button class="active" type="button" data-chart="water">
+                      Água</button
+                    ><button type="button" data-chart="energy">Energia</button>
+                  </div>
+                </div>
+                <div id="consumption-chart" class="consumption-chart"></div>
+                <div class="chart-legend">
+                  <i></i><span id="chart-caption">Consumo de água (m³)</span
+                  ><span class="chart-legend-missing"
+                    >Lacunas indicam meses sem lançamento</span
+                  >
+                </div>
+              </section>
+              <section class="panel alerts-panel">
+                <div class="panel-heading">
+                  <div>
+                    <h2>Atenção ao consumo</h2>
+                    <p>Comparações automáticas com o mês anterior</p>
+                  </div>
+                  <span class="small-tag">±20%</span>
+                </div>
+                <div id="alerts-list" class="alerts-list"></div>
+                <p class="panel-footnote">
+                  Alertas informativos, não diagnósticos automáticos de
+                  desperdício.
+                </p>
+              </section>
+            </div>
+            <section class="panel recent-panel">
+              <div class="panel-heading">
+                <div>
+                  <h2>Últimos lançamentos</h2>
+                  <p>Registros recentes da organização</p>
+                </div>
+                <button
+                  type="button"
+                  id="all-readings-link"
+                  class="text-action"
+                >
+                  Ver todos →
+                </button>
+              </div>
+              <div id="recent-readings"></div>
+            </section>
+          </section>
+          <section id="view-readings" class="view" hidden>
+            <div class="page-title-row">
+              <div>
+                <span class="eyebrow">DADOS DE CONSUMO</span>
+                <h1>Lançamentos</h1>
+                <p class="page-subtitle">
+                  Registre e consulte o consumo mensal por unidade.
+                </p>
+              </div>
+              <div class="button-pair">
+                <button id="export-csv" class="btn light" type="button">
+                  ↓ Exportar CSV</button
+                ><button id="new-reading" class="btn primary" type="button">
+                  ＋ Novo lançamento
+                </button>
+              </div>
+            </div>
+            <div class="panel">
+              <div class="table-toolbar">
+                <div class="table-filter">
+                  <label for="readings-resource">Recurso</label
+                  ><select id="readings-resource">
+                    <option value="all">Todos</option>
+                    <option value="water">Água</option>
+                    <option value="energy">Energia</option>
+                  </select>
+                </div>
+                <div class="table-filter">
+                  <label for="readings-location">Unidade</label
+                  ><select id="readings-location">
+                    <option value="all">Todas as unidades</option>
+                  </select>
+                </div>
+                <div class="table-filter">
+                  <label for="readings-month">Mês</label
+                  ><input type="month" id="readings-month" />
+                </div>
+                <button
+                  id="clear-reading-filters"
+                  class="clear-filter"
+                  type="button"
+                >
+                  Limpar filtros
+                </button>
+              </div>
+              <div id="readings-table"></div>
+            </div>
+          </section>
+          <section id="view-locations" class="view" hidden>
+            <div class="page-title-row">
+              <div>
+                <span class="eyebrow">ESTRUTURA DA OPERAÇÃO</span>
+                <h1>Unidades</h1>
+                <p class="page-subtitle">
+                  Cadastre lojas, escritórios, escolas, prédios e outros locais
+                  monitorados.
+                </p>
+              </div>
+              <button id="new-location" class="btn primary" type="button">
+                ＋ Nova unidade
+              </button>
+            </div>
+            <div class="info-strip">
+              Uma unidade é um local de consumo. Cada unidade pode ter um
+              lançamento de água e um de energia por mês.
+            </div>
+            <div id="locations-grid" class="locations-grid"></div>
+          </section>
+          <section id="view-settings" class="view" hidden>
+            <div class="page-title-row">
+              <div>
+                <span class="eyebrow">CONTA E ORGANIZAÇÃO</span>
+                <h1>Configurações</h1>
+                <p class="page-subtitle">
+                  Gerencie os dados básicos do seu ambiente.
+                </p>
+              </div>
+            </div>
+            <div class="settings-grid">
+              <section class="panel setting-card">
+                <h2>Sua organização</h2>
+                <p class="muted">
+                  Nome exibido no topo do sistema e nos relatórios.
+                </p>
+                <form id="org-rename-form">
+                  <div class="field">
+                    <label for="org-name-edit">Nome da organização</label
+                    ><input
+                      id="org-name-edit"
+                      maxlength="100"
+                      minlength="2"
+                      required
+                    />
+                  </div>
+                  <button class="btn primary" type="submit">Salvar nome</button>
+                </form>
+              </section>
+              <section class="panel setting-card">
+                <h2>Seu perfil</h2>
+                <p class="muted" id="profile-email"></p>
+                <form id="profile-form">
+                  <div class="field">
+                    <label for="profile-name">Nome de exibição</label
+                    ><input id="profile-name" maxlength="120" required />
+                  </div>
+                  <button class="btn primary" type="submit">
+                    Atualizar perfil
+                  </button>
+                </form>
+              </section>
+              <section class="panel setting-card">
+                <h2>Sobre o sistema</h2>
+                <p class="muted">
+                  FluxoClaro • MVP piloto, com autenticação e banco de dados
+                  PostgreSQL.
+                </p>
+                <div class="settings-facts">
+                  <span>Segurança</span
+                  ><strong>Dados isolados por organização (RLS)</strong>
+                </div>
+                <div class="settings-facts">
+                  <span>Plano</span><strong>Versão piloto sem cobrança</strong>
+                </div>
+                <div class="settings-facts">
+                  <span>Responsável</span
+                  ><strong id="role-name">Proprietário</strong>
+                </div>
+              </section>
+            </div>
+          </section>
+        </main>
+      </div>
+    </div>
+    <div id="onboard" class="onboard-screen" hidden>
+      <div class="onboard-card">
+        <a class="brand dark-brand" href="index.html"
+          >fluxo<span>claro.</span></a
+        >
+        <div class="onboard-icon">⌂</div>
+        <span class="eyebrow">PRIMEIROS PASSOS</span>
+        <h1>Vamos configurar seu espaço de trabalho.</h1>
+        <p>
+          Cadastre sua organização para começar a acompanhar água e energia.
+          Depois, adicione a primeira unidade.
+        </p>
+        <form id="onboard-form">
+          <div class="field">
+            <label for="first-org-name">Nome da organização</label
+            ><input
+              id="first-org-name"
+              placeholder="Ex.: Condomínio Jardim das Flores"
+              required
+              minlength="2"
+              maxlength="100"
+            />
+          </div>
+          <button class="btn primary wide" type="submit">
+            Criar organização →
+          </button>
+        </form>
+        <p class="onboard-small">
+          Seus dados serão separados dos dados de outras organizações.
+        </p>
+        <button id="onboard-signout" class="quiet-link" type="button">
+          Sair da conta
+        </button>
+      </div>
+    </div>
+    <div id="modal-overlay" class="modal-overlay" hidden>
+      <div
+        class="modal"
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="modal-title"
+      >
+        <div class="modal-top">
+          <div>
+            <span id="modal-kicker" class="eyebrow">NOVO REGISTRO</span>
+            <h2 id="modal-title">Novo lançamento</h2>
+          </div>
+          <button
+            id="modal-close"
+            type="button"
+            class="modal-close"
+            aria-label="Fechar"
+          >
+            ×
+          </button>
+        </div>
+        <form id="modal-form">
+          <div id="modal-fields"></div>
+          <div class="modal-actions">
+            <button type="button" id="modal-cancel" class="btn light">
+              Cancelar</button
+            ><button type="submit" id="modal-submit" class="btn primary">
+              Salvar
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+    <div id="toast-area" aria-live="polite" class="toast-area"></div>
+    <script type="module" src="app.js"></script>
+  </body>
+</html>

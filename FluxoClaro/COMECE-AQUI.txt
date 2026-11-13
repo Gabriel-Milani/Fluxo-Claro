@@ -1,0 +1,18 @@
+FLUXOCLARO — SITE + SAAS MVP
+==========================
+
+Este ZIP contem o site publico e o SaaS privado no mesmo projeto.
+
+COMO ATIVAR:
+1. Leia LEIA-ME.md.
+2. Crie o projeto no Supabase e rode supabase/schema.sql no SQL Editor.
+3. Edite supabase-config.js com a Project URL e a PUBLIC/PUBLISHABLE key.
+4. Envie a pasta extraida ao Netlify Drop.
+5. Configure Site URL/Redirect URLs e SMTP no Supabase (para confirmacao de email externa).
+6. Teste cadastro.html, entrar.html e app.html.
+
+IMPORTANTE:
+- Nao ha cobranca automatica neste MVP.
+- O projeto nao contem credenciais nem banco ativado.
+- Nunca use service_role/secret key no navegador.
+- O painel opera com dados reais depois de conectado.

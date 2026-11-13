@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <title>Recuperar senha | FluxoClaro</title>
+    <link rel="stylesheet" href="auth.css" />
+  </head>
+  <body class="standalone">
+    <header class="topbar-auth">
+      <a class="brand" href="index.html">fluxo<span>claro.</span></a
+      ><a class="back" href="entrar.html">← Voltar ao login</a>
+    </header>
+    <main class="auth-side">
+      <div class="auth-card">
+        <p class="muted">Segurança da conta</p>
+        <h2>Recuperar senha</h2>
+        <p class="muted">Enviaremos um link de recuperação para seu e-mail.</p>
+        <form id="recovery-form">
+          <div class="field">
+            <label for="email">E-mail cadastrado</label
+            ><input
+              id="email"
+              type="email"
+              autocomplete="email"
+              placeholder="voce@empresa.com.br"
+              required
+            />
+          </div>
+          <div id="recovery-message" class="msg" role="status"></div>
+          <button id="recovery-submit" type="submit" class="primary">
+            Enviar link
+          </button>
+        </form>
+        <p class="small-note">
+          O envio exige a configuração de e-mails do Supabase. Caso ainda esteja
+          em piloto, consulte o guia de implantação.
+        </p>
+      </div>
+    </main>
+    <script type="module" src="recovery.js"></script>
+  </body>
+</html>
