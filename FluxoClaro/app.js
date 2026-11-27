@@ -11,6 +11,8 @@ const monthDate = (month) => `${month}-01`;
 const displayMonth = (month) => {if(!month) return '—';const [y,m]=month.substring(0,7).split('-').map(Number);return new Intl.DateTimeFormat('pt-BR',{month:'short',year:'numeric'}).format(new Date(y,m-1,1)).replace('.','');};
 const resourceName = (r) => r === 'water' ? 'Água' : 'Energia';
 const resourceUnit = (r) => r === 'water' ? 'm³' : 'kWh';
+const BILL_BUCKET = 'fluxoclaro-faturas';
+const MAX_BILL_SIZE = 10 * 1024 * 1024; // 10 MB por PDF
 const state = { user:null, profile:null, orgs:[], org:null, memberships:[], locations:[], readings:[], view:'overview', chart:'water', month:currentMonth(), modal:null, busy:false };
 
 function notify(text, error=false) {
@@ -66,7 +68,7 @@ async function loadReadingsPaginated(orgId){
   // Por seguranca, limita a quantidade em memoria no MVP. Filtragem ocorre no cliente.
   while(index<5000){
     const {data,error}=await db.from('readings')
-      .select('id,organization_id,location_id,resource,period_date,consumption,cost_brl,notes,created_at')
+      .select('id,organization_id,location_id,resource,period_date,consumption,cost_brl,notes,attachment_path,attachment_name,created_at')
       .eq('organization_id',orgId).order('period_date',{ascending:false}).range(index,index+999);
     if(error) throw error;
     all.push(...(data||[]));if(!data || data.length<1000)break;index+=1000;
@@ -173,10 +175,13 @@ function renderAlerts(){
 function tableHtml(records,buttons=false){
   const rows=records.map(r=>{
     const loc=state.locations.find(l=>l.id===r.location_id);
+    const attachment=r.attachment_path
+      ? `<button class="mini-btn bill-link" type="button" data-download-bill="${escapeHtml(r.id)}" title="Baixar PDF da fatura">PDF ↓</button>`
+      : '<span class="bill-empty">—</span>';
     const actions=buttons&&canWrite()?`<td><div class="row-actions"><button class="mini-btn" type="button" data-edit-reading="${escapeHtml(r.id)}">Editar</button><button class="mini-btn danger" type="button" data-delete-reading="${escapeHtml(r.id)}">Excluir</button></div></td>`:'';
-    return `<tr><td><strong>${escapeHtml(loc?.name||'Unidade removida')}</strong></td><td><span class="resource-pill ${r.resource}">${resourceName(r.resource)}</span></td><td>${escapeHtml(displayMonth(r.period_date))}</td><td><b>${number(Number(r.consumption),3)} ${resourceUnit(r.resource)}</b></td><td>${r.cost_brl===null?'—':money(Number(r.cost_brl))}</td>${actions}</tr>`;
+    return `<tr><td><strong>${escapeHtml(loc?.name||'Unidade removida')}</strong></td><td><span class="resource-pill ${r.resource}">${resourceName(r.resource)}</span></td><td>${escapeHtml(displayMonth(r.period_date))}</td><td><b>${number(Number(r.consumption),3)} ${resourceUnit(r.resource)}</b></td><td>${r.cost_brl===null?'—':money(Number(r.cost_brl))}</td><td>${attachment}</td>${actions}</tr>`;
   }).join('');
-  return `<div class="table-scroller"><table class="data-table"><thead><tr><th>Unidade</th><th>Recurso</th><th>Período</th><th>Consumo</th><th>Custo</th>${buttons&&canWrite()?'<th>Ações</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>`;
+  return `<div class="table-scroller"><table class="data-table"><thead><tr><th>Unidade</th><th>Recurso</th><th>Período</th><th>Consumo</th><th>Custo</th><th>Fatura</th>${buttons&&canWrite()?'<th>Ações</th>':''}</tr></thead><tbody>${rows}</tbody></table></div>`;
 }
 function renderRecent(){
   $('recent-readings').innerHTML=state.readings.length?tableHtml([...state.readings].sort((a,b)=>b.period_date.localeCompare(a.period_date)||b.created_at.localeCompare(a.created_at)).slice(0,5)):`<div class="empty-state"><div class="empty-icon">▤</div><strong>Nenhum lançamento ainda</strong><p>Adicione sua primeira unidade e registre o consumo mensal.</p><button class="btn primary" type="button" data-quick="${state.locations.length?'reading':'location'}">${state.locations.length?'Novo lançamento':'Cadastrar unidade'}</button></div>`;
@@ -217,45 +222,125 @@ function openModal(type,id){
   $('modal-title').textContent=type==='reading'?(id?'Editar lançamento':'Novo lançamento'):(type==='location'?(id?'Editar unidade':'Nova unidade'):'Nova organização');
   $('modal-submit').textContent=id?'Salvar alterações':'Criar';
   if(type==='reading'){
-    $('modal-fields').innerHTML=`<div class="field"><label for="field-location">Unidade *</label><select id="field-location" required>${optionsHtml(state.locations.map(l=>({value:l.id,label:l.name})),reading?.location_id)}</select></div><div class="form-row"><div class="field"><label for="field-resource">Recurso *</label><select id="field-resource">${optionsHtml([{value:'water',label:'Água (m³)'},{value:'energy',label:'Energia (kWh)'}],reading?.resource||'water')}</select></div><div class="field"><label for="field-month">Mês de referência *</label><input id="field-month" type="month" required value="${reading?reading.period_date.substring(0,7):state.month}"/></div></div><div class="form-row"><div class="field"><label for="field-consumption">Consumo mensal *</label><input id="field-consumption" type="number" step="0.001" min="0" max="999999999" required placeholder="Ex.: 42.8" value="${reading?Number(reading.consumption):''}"/></div><div class="field"><label for="field-cost">Valor da conta (R$)</label><input id="field-cost" type="number" step="0.01" min="0" max="999999999" placeholder="Ex.: 278.50" value="${reading?.cost_brl===null||!reading?'':Number(reading.cost_brl)}"/></div></div><p class="helper">Informe o consumo do mês, não a leitura acumulada do medidor. O custo é opcional. Só pode haver um registro por recurso, mês e unidade.</p><div class="field"><label for="field-notes">Observações</label><textarea id="field-notes" maxlength="500" placeholder="Ex.: Manutenção no sistema hidráulico">${escapeHtml(reading?.notes||'')}</textarea></div>`;
+    $('modal-fields').innerHTML=`<div class="field"><label for="field-location">Unidade *</label><select id="field-location" required>${optionsHtml(state.locations.map(l=>({value:l.id,label:l.name})),reading?.location_id)}</select></div><div class="form-row"><div class="field"><label for="field-resource">Recurso *</label><select id="field-resource">${optionsHtml([{value:'water',label:'Água (m³)'},{value:'energy',label:'Energia (kWh)'}],reading?.resource||'water')}</select></div><div class="field"><label for="field-month">Mês de referência *</label><input id="field-month" type="month" required value="${reading?reading.period_date.substring(0,7):state.month}"/></div></div><div class="form-row"><div class="field"><label for="field-consumption">Consumo mensal *</label><input id="field-consumption" type="number" step="0.001" min="0" max="999999999" required placeholder="Ex.: 42.8" value="${reading?Number(reading.consumption):''}"/></div><div class="field"><label for="field-cost">Valor da conta (R$)</label><input id="field-cost" type="number" step="0.01" min="0" max="999999999" placeholder="Ex.: 278.50" value="${reading?.cost_brl===null||!reading?'':Number(reading.cost_brl)}"/></div></div><p class="helper">Informe o consumo do mês, não a leitura acumulada do medidor. O custo é opcional. Só pode haver um registro por recurso, mês e unidade.</p><div class="field"><label for="field-notes">Observações</label><textarea id="field-notes" maxlength="500" placeholder="Ex.: Manutenção no sistema hidráulico">${escapeHtml(reading?.notes||'')}</textarea></div><div class="field"><label for="field-bill-pdf">Fatura em PDF (opcional)</label><input id="field-bill-pdf" class="bill-file-input" type="file" accept=".pdf,application/pdf"/><p id="bill-file-status" class="helper">Selecione uma conta em PDF, até 10 MB. O documento ficará privado na sua organização.</p>${reading?.attachment_path?`<div class="bill-existing"><span><b>Fatura atual:</b> ${escapeHtml(reading.attachment_name||'Documento PDF')}</span><button type="button" class="mini-btn bill-link" data-download-bill="${escapeHtml(reading.id)}">Baixar PDF</button></div><label class="bill-remove"><input id="field-remove-bill" type="checkbox"/> Remover a fatura atual ao salvar</label>`:''}</div>`;
   } else if(type==='location'){
     $('modal-fields').innerHTML=`<div class="field"><label for="field-name">Nome da unidade *</label><input id="field-name" maxlength="100" minlength="2" required placeholder="Ex.: Loja Centro" value="${escapeHtml(location?.name||'')}"/></div><div class="field"><label for="field-kind">Categoria</label><select id="field-kind">${optionsHtml(Object.entries(kindNames).map(([value,label])=>({value,label})),location?.kind||'outro')}</select></div><div class="field"><label for="field-description">Descrição (opcional)</label><textarea id="field-description" maxlength="300" placeholder="Informações para identificar o local">${escapeHtml(location?.description||'')}</textarea></div>`;
   } else {
     $('modal-fields').innerHTML='<div class="field"><label for="field-name">Nome da organização *</label><input id="field-name" maxlength="100" minlength="2" required placeholder="Ex.: Rede de Lojas Primavera"/></div><p class="helper">A nova organização terá seus próprios dados e unidades, isolados das demais.</p>';
   }
+  if(type==='reading'){
+    $('field-bill-pdf').addEventListener('change', (event)=>{
+      const file=event.target.files?.[0];
+      $('bill-file-status').textContent=file
+        ? `${file.name} · ${(file.size/1024/1024).toFixed(2)} MB`
+        : 'Selecione uma conta em PDF, até 10 MB. O documento ficará privado na sua organização.';
+      if(file && $('field-remove-bill'))$('field-remove-bill').checked=false;
+    });
+  }
   $('modal-overlay').hidden=false;
   $('modal-fields').querySelector('input,select')?.focus();
 }
 function closeModal(){$('modal-overlay').hidden=true;state.modal=null;}
+async function validateBillPdf(file){
+  if(!file)return;
+  if(file.size===0 || file.size>MAX_BILL_SIZE)throw Error('O PDF precisa ter até 10 MB e não pode estar vazio.');
+  if(!/\.pdf$/i.test(file.name) || (file.type && !['application/pdf','application/octet-stream'].includes(file.type)))throw Error('Selecione um arquivo PDF válido.');
+  // Uma checagem simples do cabecalho evita extensoes trocadas, sem substituir verificacao antimalware.
+  const signature=new TextDecoder().decode(await file.slice(0,1024).arrayBuffer());
+  if(!signature.includes('%PDF-'))throw Error('Esse arquivo não contém um cabeçalho de PDF válido.');
+}
+async function uploadBillPdf(file,readingId){
+  const path=`${state.org.id}/${readingId}/${crypto.randomUUID()}.pdf`;
+  const {error}=await db.storage.from(BILL_BUCKET).upload(path,file,{
+    contentType:'application/pdf',upsert:false,cacheControl:'3600'
+  });
+  if(error)throw Error(`Não foi possível enviar o PDF: ${printError(error)}`);
+  return path;
+}
+async function removeBillPaths(paths){
+  if(!paths.length)return null;
+  const {error}=await db.storage.from(BILL_BUCKET).remove(paths);
+  return error;
+}
+async function downloadBill(readingId){
+  const r=state.readings.find(entry=>entry.id===readingId);
+  if(!r?.attachment_path){notify('Fatura indisponível para este lançamento.',true);return;}
+  try{
+    const {data,error}=await db.storage.from(BILL_BUCKET).download(r.attachment_path);
+    if(error)throw error;
+    const blobUrl=URL.createObjectURL(data);
+    const link=document.createElement('a');
+    link.href=blobUrl;
+    link.download=(r.attachment_name||`fluxoclaro-fatura-${r.period_date}.pdf`).replace(/[\\/]/g,'_');
+    document.body.appendChild(link);
+    link.click();link.remove();
+    setTimeout(()=>URL.revokeObjectURL(blobUrl),60000);
+  }catch(err){notify(`Não foi possível baixar o PDF: ${printError(err)}`,true);}
+}
 async function saveModal(event){
   event.preventDefault();if(!state.modal||state.busy)return;
   const {type,id}=state.modal;
   const btn=$('modal-submit');btn.disabled=true;state.busy=true;
+  let newUploadedPath=null, readingSaved=false;
   try{
-    let res,createdId;
+    let res,createdId,obsoletePath=null;
     if(type==='reading'){
       const consumption=Number($('field-consumption').value),costValue=$('field-cost').value.trim();
       if(!Number.isFinite(consumption)||consumption<0||consumption>999999999)throw Error('Consumo inválido.');
       const cost=costValue===''?null:Number(costValue);
       if(cost!==null&&(!Number.isFinite(cost)||cost<0||cost>999999999))throw Error('Valor da conta inválido.');
-      const payload={organization_id:state.org.id,location_id:$('field-location').value,resource:$('field-resource').value,period_date:monthDate($('field-month').value),consumption,cost_brl:cost,notes:$('field-notes').value.trim()};
-      res=id?await db.from('readings').update(payload).eq('id',id).eq('organization_id',state.org.id):await db.from('readings').insert({...payload,created_by:state.user.id});
+      const selectedFile=$('field-bill-pdf').files?.[0]||null;
+      await validateBillPdf(selectedFile);
+      const previous=id?state.readings.find(r=>r.id===id):null;
+      if(id&&!previous)throw Error('Lançamento não encontrado. Recarregue a página.');
+      const readingId=id||crypto.randomUUID();
+      const removing=!selectedFile&&!!$('field-remove-bill')?.checked;
+      let attachmentPath=previous?.attachment_path||null;
+      let attachmentName=previous?.attachment_name||null;
+      if(selectedFile){
+        btn.textContent='Enviando PDF...';
+        newUploadedPath=await uploadBillPdf(selectedFile,readingId);
+        attachmentPath=newUploadedPath;
+        attachmentName=selectedFile.name.slice(0,180);
+      }else if(removing){
+        attachmentPath=null;attachmentName=null;
+      }
+      const payload={organization_id:state.org.id,location_id:$('field-location').value,resource:$('field-resource').value,period_date:monthDate($('field-month').value),consumption,cost_brl:cost,notes:$('field-notes').value.trim(),attachment_path:attachmentPath,attachment_name:attachmentName};
+      btn.textContent='Salvando...';
+      res=id
+        ? await db.from('readings').update(payload).eq('id',id).eq('organization_id',state.org.id)
+        : await db.from('readings').insert({...payload,id:readingId,created_by:state.user.id});
+      if(res.error)throw res.error;
+      readingSaved=true;
+      if(previous?.attachment_path&&previous.attachment_path!==attachmentPath){obsoletePath=previous.attachment_path;}
     } else if(type==='location'){
       const payload={organization_id:state.org.id,name:$('field-name').value.trim(),kind:$('field-kind').value,description:$('field-description').value.trim()};
       res=id?await db.from('locations').update(payload).eq('id',id).eq('organization_id',state.org.id):await db.from('locations').insert(payload);
+      if(res.error)throw res.error;
     } else {
       const payload={name:$('field-name').value.trim(),created_by:state.user.id};
       // Gerar o ID antes da insercao evita consultar uma linha antes da criacao do owner via trigger.
       createdId=crypto.randomUUID();
       res=await db.from('organizations').insert({...payload,id:createdId});
+      if(res.error)throw res.error;
     }
-    if(res.error)throw res.error;
     closeModal();
     if(type==='org')await loadOrganizations(createdId);
     else await loadData();
+    if(obsoletePath){
+      const cleanupError=await removeBillPaths([obsoletePath]);
+      if(cleanupError){console.warn('Falha ao remover PDF antigo:',cleanupError);notify('Lançamento salvo, mas o PDF antigo não pôde ser removido do Storage.',true);}
+    }
     notify(id?'Alterações salvas com sucesso.':'Registro criado com sucesso.');
-  }catch(e){notify(e.code==='23505'?'Já existe um lançamento desse recurso, mês e unidade.':printError(e),true);}
-  finally{btn.disabled=false;state.busy=false;}
+  }catch(e){
+    if(newUploadedPath&&!readingSaved){
+      const cleanupError=await removeBillPaths([newUploadedPath]);
+      if(cleanupError)console.warn('PDF enviado mas não removido após falha:',cleanupError);
+    }
+    notify(e.code==='23505'?'Já existe um lançamento desse recurso, mês e unidade.':printError(e),true);
+  }finally{
+    btn.disabled=false;btn.textContent=id?'Salvar alterações':'Criar';state.busy=false;
+  }
 }
 async function deleteItem(type,id){
   if(!canWrite())return;
@@ -264,10 +349,15 @@ async function deleteItem(type,id){
   const prompt=type==='location'?`Excluir a unidade "${loc?.name||''}"? ${affected} lançamento(s) vinculado(s) também serão apagados. Esta ação não pode ser desfeita.`:'Excluir este lançamento permanentemente?';
   if(!window.confirm(prompt))return;
   try{
+    const paths=state.readings.filter(r=>type==='location'?r.location_id===id:r.id===id)
+      .map(r=>r.attachment_path).filter(Boolean);
     const table=type==='location'?'locations':'readings';
     const {error}=await db.from(table).delete().eq('id',id).eq('organization_id',state.org.id);
     if(error)throw error;
-    await loadData();notify('Registro excluído.');
+    await loadData();
+    const cleanupError=await removeBillPaths(paths);
+    if(cleanupError){console.warn('Documentos órfãos no Storage:',cleanupError);notify('Registro excluído, mas alguns PDFs podem ter permanecido no Storage.',true);}
+    else notify('Registro excluído.');
   }catch(e){notify(printError(e),true);}
 }
 async function createOrg(event){
@@ -285,8 +375,8 @@ async function createOrg(event){
 function csvCell(value){let v=String(value??'');if(/^[\s]*[=+@\-]/.test(v))v="'"+v;return `"${v.replaceAll('"','""')}"`;}
 function exportCsv(){
   const rows=filteredReadings();if(!rows.length){notify('Não há registros nos filtros atuais.',true);return;}
-  const header=['Organização','Unidade','Recurso','Período','Consumo','Unidade de medida','Custo (BRL)','Observações'];
-  const data=rows.map(r=>[state.org.name,state.locations.find(l=>l.id===r.location_id)?.name||'',resourceName(r.resource),r.period_date,Number(r.consumption).toFixed(3),resourceUnit(r.resource),r.cost_brl===null?'':Number(r.cost_brl).toFixed(2),r.notes]);
+  const header=['Organização','Unidade','Recurso','Período','Consumo','Unidade de medida','Custo (BRL)','Observações','PDF anexado'];
+  const data=rows.map(r=>[state.org.name,state.locations.find(l=>l.id===r.location_id)?.name||'',resourceName(r.resource),r.period_date,Number(r.consumption).toFixed(3),resourceUnit(r.resource),r.cost_brl===null?'':Number(r.cost_brl).toFixed(2),r.notes,r.attachment_path?'Sim':'Não']);
   const csv='\ufeff'+[header,...data].map(cols=>cols.map(csvCell).join(';')).join('\r\n');
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8;'}));
   const a=document.createElement('a');a.href=url;a.download=`fluxoclaro-${state.month}.csv`;a.click();URL.revokeObjectURL(url);
@@ -310,9 +400,10 @@ function setupEvents(){
   $('modal-overlay').addEventListener('click',e=>{if(e.target===$('modal-overlay'))closeModal()});
   document.addEventListener('keydown',e=>{if(e.key==='Escape')closeModal()});
   document.body.addEventListener('click',e=>{
-    const b=e.target.closest('[data-edit-reading],[data-delete-reading],[data-edit-location],[data-delete-location],[data-quick]');
+    const b=e.target.closest('[data-download-bill],[data-edit-reading],[data-delete-reading],[data-edit-location],[data-delete-location],[data-quick]');
     if(!b)return;
-    if(b.dataset.editReading)openModal('reading',b.dataset.editReading);
+    if(b.dataset.downloadBill)downloadBill(b.dataset.downloadBill);
+    else if(b.dataset.editReading)openModal('reading',b.dataset.editReading);
     else if(b.dataset.deleteReading)deleteItem('reading',b.dataset.deleteReading);
     else if(b.dataset.editLocation)openModal('location',b.dataset.editLocation);
     else if(b.dataset.deleteLocation)deleteItem('location',b.dataset.deleteLocation);

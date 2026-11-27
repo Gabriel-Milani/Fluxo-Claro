@@ -1169,3 +1169,15 @@ textarea:focus-visible {
     font-size: 26px;
   }
 }
+
+/* FluxoClaro - anexos PDF das faturas */
+.bill-file-input{border:1px dashed #83bbb6!important;background:#f3faf9!important;cursor:pointer;padding:12px!important;color:#315a62}
+.bill-file-input::file-selector-button{border:0;border-radius:7px;background:#0b7775;color:#fff;font:700 12px 'DM Sans',Arial,sans-serif;padding:9px 12px;margin-right:12px;cursor:pointer}
+.bill-file-input:hover{background:#eaf7f4!important}
+.bill-existing{display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:12px;padding:12px 14px;border:1px solid #d2e7e3;background:#f0f9f6;border-radius:9px;color:#355f64;font-size:12px}
+.bill-existing span{min-width:0;overflow-wrap:anywhere}
+.bill-remove{display:flex!important;align-items:center;gap:9px;font-size:12px!important;color:#7f4242!important;font-weight:600!important;cursor:pointer}
+.bill-remove input{width:16px!important;height:16px!important;accent-color:#b04d4d}
+.bill-link{color:#096f70!important;border-color:#b8dcd8!important;background:#eef9f6!important;white-space:nowrap;font-weight:800}
+.bill-link:hover{background:#d6f1e9!important}
+.bill-empty{color:#adb9c0}
