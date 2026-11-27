@@ -1181,3 +1181,7 @@ textarea:focus-visible {
 .bill-link{color:#096f70!important;border-color:#b8dcd8!important;background:#eef9f6!important;white-space:nowrap;font-weight:800}
 .bill-link:hover{background:#d6f1e9!important}
 .bill-empty{color:#adb9c0}
+.bill-download{display:flex;flex-direction:column;align-items:flex-start;gap:3px;max-width:210px;text-align:left}
+.bill-filename{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:10px;font-weight:500}
+.modal-actions{flex-wrap:wrap}
+@media(max-width:510px){.modal-actions .btn{white-space:normal;flex:1 1 100%}}

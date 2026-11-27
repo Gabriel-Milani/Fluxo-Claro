@@ -176,8 +176,8 @@ function tableHtml(records,buttons=false){
   const rows=records.map(r=>{
     const loc=state.locations.find(l=>l.id===r.location_id);
     const attachment=r.attachment_path
-      ? `<button class="mini-btn bill-link" type="button" data-download-bill="${escapeHtml(r.id)}" title="Baixar PDF da fatura">PDF ↓</button>`
-      : '<span class="bill-empty">—</span>';
+      ? `<button class="mini-btn bill-link bill-download" type="button" data-download-bill="${escapeHtml(r.id)}" title="Baixar ${escapeHtml(r.attachment_name||'Documento PDF')}"><span>PDF ↓</span><span class="bill-filename">${escapeHtml(r.attachment_name||'Documento PDF')}</span></button>`
+      : '<span class="bill-empty">Sem PDF</span>';
     const actions=buttons&&canWrite()?`<td><div class="row-actions"><button class="mini-btn" type="button" data-edit-reading="${escapeHtml(r.id)}">Editar</button><button class="mini-btn danger" type="button" data-delete-reading="${escapeHtml(r.id)}">Excluir</button></div></td>`:'';
     return `<tr><td><strong>${escapeHtml(loc?.name||'Unidade removida')}</strong></td><td><span class="resource-pill ${r.resource}">${resourceName(r.resource)}</span></td><td>${escapeHtml(displayMonth(r.period_date))}</td><td><b>${number(Number(r.consumption),3)} ${resourceUnit(r.resource)}</b></td><td>${r.cost_brl===null?'—':money(Number(r.cost_brl))}</td><td>${attachment}</td>${actions}</tr>`;
   }).join('');
@@ -212,7 +212,8 @@ function renderSettings(){
   $('profile-name').value=state.profile?.full_name||state.user.user_metadata?.name||'';
   $('org-rename-form').querySelector('button').disabled=!canWrite();
 }
-function openModal(type,id){
+function openModal(type,id,defaults=null){
+  if(state.busy)return;
   if(!canWrite()){notify('Sua conta tem acesso somente de leitura.',true);return;}
   if(type==='reading'&&!state.locations.length){notify('Cadastre uma unidade antes do primeiro lançamento.',true);showView('locations');return;}
   state.modal={type,id};
@@ -221,6 +222,7 @@ function openModal(type,id){
   $('modal-kicker').textContent=id?'EDITAR REGISTRO':'NOVO REGISTRO';
   $('modal-title').textContent=type==='reading'?(id?'Editar lançamento':'Novo lançamento'):(type==='location'?(id?'Editar unidade':'Nova unidade'):'Nova organização');
   $('modal-submit').textContent=id?'Salvar alterações':'Criar';
+  $('modal-save-next').hidden=type!=='reading';
   if(type==='reading'){
     $('modal-fields').innerHTML=`<div class="field"><label for="field-location">Unidade *</label><select id="field-location" required>${optionsHtml(state.locations.map(l=>({value:l.id,label:l.name})),reading?.location_id)}</select></div><div class="form-row"><div class="field"><label for="field-resource">Recurso *</label><select id="field-resource">${optionsHtml([{value:'water',label:'Água (m³)'},{value:'energy',label:'Energia (kWh)'}],reading?.resource||'water')}</select></div><div class="field"><label for="field-month">Mês de referência *</label><input id="field-month" type="month" required value="${reading?reading.period_date.substring(0,7):state.month}"/></div></div><div class="form-row"><div class="field"><label for="field-consumption">Consumo mensal *</label><input id="field-consumption" type="number" step="0.001" min="0" max="999999999" required placeholder="Ex.: 42.8" value="${reading?Number(reading.consumption):''}"/></div><div class="field"><label for="field-cost">Valor da conta (R$)</label><input id="field-cost" type="number" step="0.01" min="0" max="999999999" placeholder="Ex.: 278.50" value="${reading?.cost_brl===null||!reading?'':Number(reading.cost_brl)}"/></div></div><p class="helper">Informe o consumo do mês, não a leitura acumulada do medidor. O custo é opcional. Só pode haver um registro por recurso, mês e unidade.</p><div class="field"><label for="field-notes">Observações</label><textarea id="field-notes" maxlength="500" placeholder="Ex.: Manutenção no sistema hidráulico">${escapeHtml(reading?.notes||'')}</textarea></div><div class="field"><label for="field-bill-pdf">Fatura em PDF (opcional)</label><input id="field-bill-pdf" class="bill-file-input" type="file" accept=".pdf,application/pdf"/><p id="bill-file-status" class="helper">Selecione uma conta em PDF, até 10 MB. O documento ficará privado na sua organização.</p>${reading?.attachment_path?`<div class="bill-existing"><span><b>Fatura atual:</b> ${escapeHtml(reading.attachment_name||'Documento PDF')}</span><button type="button" class="mini-btn bill-link" data-download-bill="${escapeHtml(reading.id)}">Baixar PDF</button></div><label class="bill-remove"><input id="field-remove-bill" type="checkbox"/> Remover a fatura atual ao salvar</label>`:''}</div>`;
   } else if(type==='location'){
@@ -229,6 +231,11 @@ function openModal(type,id){
     $('modal-fields').innerHTML='<div class="field"><label for="field-name">Nome da organização *</label><input id="field-name" maxlength="100" minlength="2" required placeholder="Ex.: Rede de Lojas Primavera"/></div><p class="helper">A nova organização terá seus próprios dados e unidades, isolados das demais.</p>';
   }
   if(type==='reading'){
+    if(defaults){
+      $('field-location').value=defaults.location_id;
+      $('field-resource').value=defaults.resource;
+      $('field-month').value=defaults.month;
+    }
     $('field-bill-pdf').addEventListener('change', (event)=>{
       const file=event.target.files?.[0];
       $('bill-file-status').textContent=file
@@ -240,7 +247,7 @@ function openModal(type,id){
   $('modal-overlay').hidden=false;
   $('modal-fields').querySelector('input,select')?.focus();
 }
-function closeModal(){$('modal-overlay').hidden=true;state.modal=null;}
+function closeModal(force=false){if(state.busy&&force!==true)return;$('modal-overlay').hidden=true;state.modal=null;}
 async function validateBillPdf(file){
   if(!file)return;
   if(file.size===0 || file.size>MAX_BILL_SIZE)throw Error('O PDF precisa ter até 10 MB e não pode estar vazio.');
@@ -280,7 +287,11 @@ async function downloadBill(readingId){
 async function saveModal(event){
   event.preventDefault();if(!state.modal||state.busy)return;
   const {type,id}=state.modal;
+  const saveNext=type==='reading'&&event.submitter?.id==='modal-save-next';
+  let nextDefaults=null;
   const btn=$('modal-submit');btn.disabled=true;state.busy=true;
+  $('modal-save-next').disabled=true;
+  $('modal-close').disabled=true;$('modal-cancel').disabled=true;$('org-select').disabled=true;
   let newUploadedPath=null, readingSaved=false;
   try{
     let res,createdId,obsoletePath=null;
@@ -312,6 +323,7 @@ async function saveModal(event){
         : await db.from('readings').insert({...payload,id:readingId,created_by:state.user.id});
       if(res.error)throw res.error;
       readingSaved=true;
+      if(saveNext)nextDefaults={location_id:payload.location_id,resource:payload.resource,month:offsetMonth(payload.period_date.substring(0,7),1)};
       if(previous?.attachment_path&&previous.attachment_path!==attachmentPath){obsoletePath=previous.attachment_path;}
     } else if(type==='location'){
       const payload={organization_id:state.org.id,name:$('field-name').value.trim(),kind:$('field-kind').value,description:$('field-description').value.trim()};
@@ -324,7 +336,7 @@ async function saveModal(event){
       res=await db.from('organizations').insert({...payload,id:createdId});
       if(res.error)throw res.error;
     }
-    closeModal();
+    closeModal(true);
     if(type==='org')await loadOrganizations(createdId);
     else await loadData();
     if(obsoletePath){
@@ -333,6 +345,7 @@ async function saveModal(event){
     }
     notify(id?'Alterações salvas com sucesso.':'Registro criado com sucesso.');
   }catch(e){
+    nextDefaults=null;
     if(newUploadedPath&&!readingSaved){
       const cleanupError=await removeBillPaths([newUploadedPath]);
       if(cleanupError)console.warn('PDF enviado mas não removido após falha:',cleanupError);
@@ -340,6 +353,18 @@ async function saveModal(event){
     notify(e.code==='23505'?'Já existe um lançamento desse recurso, mês e unidade.':printError(e),true);
   }finally{
     btn.disabled=false;btn.textContent=id?'Salvar alterações':'Criar';state.busy=false;
+    $('modal-save-next').disabled=false;
+    $('modal-close').disabled=false;$('modal-cancel').disabled=false;$('org-select').disabled=false;
+  }
+  if(nextDefaults){
+    const existing=state.readings.find(r=>r.location_id===nextDefaults.location_id&&r.resource===nextDefaults.resource&&r.period_date===monthDate(nextDefaults.month));
+    if(existing){
+      notify('O próximo mês já tem um lançamento. Você pode revisá-lo na edição.');
+      openModal('reading',existing.id);
+    }else{
+      openModal('reading',undefined,nextDefaults);
+      $('field-consumption').focus();
+    }
   }
 }
 async function deleteItem(type,id){
