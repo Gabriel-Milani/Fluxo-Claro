@@ -38,6 +38,9 @@
           <button type="button" class="nav-item" data-view="locations">
             <span class="nav-icon">⌂</span> Unidades
           </button>
+          <button type="button" class="nav-item" data-view="points" data-model-v2 hidden>
+            <span class="nav-icon">◈</span> Pontos de consumo
+          </button>
           <span class="nav-label nav-secondary">PREFERÊNCIAS</span>
           <button type="button" class="nav-item" data-view="settings">
             <span class="nav-icon">⚙</span> Configurações
@@ -151,6 +154,11 @@
                 </div>
               </article>
             </div>
+            <div class="kpi-grid resource-costs" data-model-v2 hidden>
+              <article class="kpi"><div class="kpi-heading">Custo de água</div><div class="kpi-main"><strong id="water-cost">—</strong></div><p id="water-coverage" class="kpi-foot"></p></article>
+              <article class="kpi"><div class="kpi-heading">Custo de energia</div><div class="kpi-main"><strong id="energy-cost">—</strong></div><p id="energy-coverage" class="kpi-foot"></p></article>
+            </div>
+            <p class="info-strip analysis-method" data-model-v2 hidden>Totais consideram pontos gerais e independentes. Subpontos incluídos em um geral aparecem na distribuição, sem serem somados novamente. Custos seguem a mesma regra. Confira a cobertura de cada recurso.</p>
             <div class="analytics-grid">
               <section class="panel chart-panel">
                 <div class="panel-heading">
@@ -191,6 +199,14 @@
                 </p>
               </section>
             </div>
+            <section class="panel recent-panel" data-model-v2 hidden>
+              <div class="panel-heading"><div><h2>Distribuição por ponto</h2><p>Consumo, custo e variação por ponto monitorado. Gerais e subpontos são identificados.</p></div></div>
+              <div id="point-distribution"></div>
+            </section>
+            <section id="condominium-analysis" class="panel recent-panel" hidden>
+              <div class="panel-heading"><div><h2>Geral e medição individual</h2><p>Diferenças calculadas apenas com cobertura confirmada e datas iguais. Não representam automaticamente áreas comuns ou vazamento.</p></div></div>
+              <div id="reconciliation"></div>
+            </section>
             <section class="panel recent-panel">
               <div class="panel-heading">
                 <div>
@@ -245,6 +261,8 @@
                   <label for="readings-month">Mês</label
                   ><input type="month" id="readings-month" />
                 </div>
+                <div class="table-filter" data-model-v2 hidden><label for="readings-point">Ponto</label><select id="readings-point"><option value="all">Todos os pontos</option></select></div>
+                <div class="table-filter" data-model-v2 hidden><label for="readings-pdf">Fatura PDF</label><select id="readings-pdf"><option value="all">Todas</option><option value="yes">Com PDF</option><option value="no">Sem PDF</option></select></div>
                 <button
                   id="clear-reading-filters"
                   class="clear-filter"
@@ -276,6 +294,11 @@
             </div>
             <div id="locations-grid" class="locations-grid"></div>
           </section>
+          <section id="view-points" class="view" hidden>
+            <div class="page-title-row"><div><span class="eyebrow">ESTRUTURA DE MEDIÇÃO</span><h1>Pontos de consumo</h1><p class="page-subtitle">Cadastre o que é monitorado em cada local. Medidores podem ser substituídos sem perder o histórico.</p></div><button id="new-point" class="btn primary" type="button">＋ Novo ponto</button></div>
+            <p class="info-strip">Um ponto geral pode conter subpontos individuais ou de áreas comuns. Vincule-os ao geral para evitar dupla contagem. Quando só houver a conta coletiva, cadastre apenas o geral.</p>
+            <div id="points-grid" class="locations-grid"></div>
+          </section>
           <section id="view-settings" class="view" hidden>
             <div class="page-title-row">
               <div>
@@ -302,6 +325,8 @@
                       required
                     />
                   </div>
+                  <div class="field" data-model-v2 hidden><label for="org-kind-edit">Tipo da organização</label><select id="org-kind-edit"></select></div>
+                  <div class="field" id="org-mode-edit-field" data-model-v2 hidden><label for="org-mode-edit">Medição de água no condomínio</label><select id="org-mode-edit"></select></div>
                   <button class="btn primary" type="submit">Salvar nome</button>
                 </form>
               </section>
@@ -364,6 +389,8 @@
               maxlength="100"
             />
           </div>
+          <div class="field" data-model-v2 hidden><label for="first-org-kind">Tipo da organização</label><select id="first-org-kind"></select></div>
+          <div class="field" id="first-org-mode-field" data-model-v2 hidden><label for="first-org-mode">Medição de água no condomínio</label><select id="first-org-mode"></select><p class="helper">Escolha “Não informada” se ainda não souber. Não é necessário ter dados individuais dos moradores.</p></div>
           <button class="btn primary wide" type="submit">
             Criar organização →
           </button>

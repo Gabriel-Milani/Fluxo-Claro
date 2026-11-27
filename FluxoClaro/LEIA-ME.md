@@ -1,5 +1,11 @@
 # FluxoClaro — SaaS MVP
 
+## Atualização do modelo de consumo (v2)
+
+O painel agora distingue locais, pontos de consumo, medidores, leituras e faturas, com análises sem dupla contagem entre geral e subpontos. Para um banco já existente, siga [o guia de atualização v2](docs/ATUALIZACAO_V2.md): ele contém a nova migração incremental e as verificações necessárias. **Não execute novamente o schema inicial abaixo para atualizar.**
+
+Enquanto a migração v2 não for aplicada, o carregador mantém o painel anterior. O [relatório técnico e de testes](docs/RELATORIO_V2.md) descreve a implementação e os limites. Para uma instalação nova, o schema inicial e a migração de PDFs (reproduzida em `tests/fixtures/pdf-v1.sql`) são pré-requisitos antes da migração v2.
+
 Site multipáginas + área privada real para administrar o consumo mensal de água e energia.
 
 **Tecnologias:** HTML, CSS, JavaScript (sem compilação), Supabase Auth + PostgreSQL + RLS, hospedagem estática no Netlify.

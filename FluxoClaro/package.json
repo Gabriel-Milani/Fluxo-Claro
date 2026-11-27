@@ -1,0 +1,13 @@
+{
+  "name": "fluxoclaro",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test tests/consumption.test.mjs tests/database.test.mjs",
+    "test:ui": "node --test tests/ui.test.mjs"
+  },
+  "devDependencies": {
+    "@electric-sql/pglite": "0.6.1",
+    "playwright": "1.65.1"
+  }
+}
